@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TUNNELVISION — Settings</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --tv-accent: #0a84ff;
+        --tv-red: #ff3b30;
+        --tv-green: #34c759;
+        --tv-orange: #ff9500;
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: -apple-system, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 44px 22px 90px;
+        color: #1c1c1e;
+        background: #f2f2f7;
+        line-height: 1.5;
+      }
+      .head { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
+      .head img { width: 52px; height: 52px; border-radius: 13px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+      .head h1 { font-size: 24px; margin: 0; letter-spacing: 0.03em; font-weight: 700; }
+      .head p { margin: 2px 0 0; color: #8e8e93; font-size: 13px; }
+
+      .group-header {
+        font-size: 12px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: 0.04em; color: #8e8e93; margin: 26px 6px 8px;
+      }
+      .card { background: #fff; border-radius: 14px; overflow: hidden; }
+      .row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 14px; padding: 14px 16px;
+      }
+      .row + .row, .col + .col, .col + .row, .row + .col { border-top: 1px solid #e5e5ea; }
+      .label { font-size: 15px; font-weight: 500; }
+      .hint { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+      .col { display: block; padding: 14px 16px; }
+      .col .hint { margin: 3px 0 10px; }
+
+      input[type="text"], input[type="password"], select {
+        padding: 9px 11px; border-radius: 9px; border: 1px solid #d1d1d6;
+        font-size: 14px; background: #fff; color: inherit;
+      }
+      input[type="text"], input[type="password"], select { width: 100%; }
+      .range-row { display: flex; align-items: center; gap: 12px; }
+      input[type="range"] { flex: 1; accent-color: var(--tv-accent); }
+      .val { font-variant-numeric: tabular-nums; min-width: 30px; text-align: right; font-weight: 600; }
+
+      /* iOS switch */
+      .switch { position: relative; display: inline-block; width: 51px; height: 31px; flex-shrink: 0; }
+      .switch input { opacity: 0; width: 0; height: 0; }
+      .slider { position: absolute; cursor: pointer; inset: 0; background: #e3e3e8; transition: .2s; border-radius: 31px; }
+      .slider:before { content: ""; position: absolute; height: 27px; width: 27px; left: 2px; bottom: 2px; background: #fff; transition: .2s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+      input:checked + .slider { background: #34c759; }
+      input:checked + .slider:before { transform: translateX(20px); }
+
+      /* Buttons */
+      .btn {
+        border: none; border-radius: 9px; padding: 7px 14px; font-size: 13px;
+        font-weight: 600; cursor: pointer; white-space: nowrap;
+      }
+      .btn-quiet { background: #e8e8ed; color: #1c1c1e; }
+      .btn-accent { background: var(--tv-accent); color: #fff; }
+      .btn-danger { background: var(--tv-red); color: #fff; }
+      .btn-link {
+        border: none; background: none; color: var(--tv-red); font-size: 12px;
+        cursor: pointer; padding: 6px 2px; text-decoration: underline;
+      }
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      /* State pill */
+      .state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+      .state .dot { width: 8px; height: 8px; border-radius: 50%; }
+      .state.on { color: var(--tv-green); } .state.on .dot { background: var(--tv-green); }
+      .state.paused { color: var(--tv-orange); } .state.paused .dot { background: var(--tv-orange); }
+      .state.disabled { color: #8e8e93; } .state.disabled .dot { background: #8e8e93; }
+
+      /* Escalation panel */
+      .confirm-panel {
+        padding: 12px 16px 16px;
+        background: rgba(255, 59, 48, 0.06);
+        border-top: 1px solid #e5e5ea;
+      }
+      .confirm-panel p { margin: 0 0 10px; font-size: 13px; }
+      .confirm-panel .pause-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .phrase {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px; background: rgba(120,120,128,0.16); padding: 3px 7px;
+        border-radius: 6px; user-select: all;
+      }
+      .confirm-panel .confirm-row { display: flex; gap: 8px; margin-top: 8px; }
+      .confirm-panel .confirm-row input { flex: 1; }
+
+      .save-bar {
+        position: fixed; bottom: 0; left: 0; right: 0;
+        display: flex; align-items: center; justify-content: center; gap: 14px;
+        padding: 14px; background: rgba(242,242,247,0.8); backdrop-filter: saturate(180%) blur(20px);
+        border-top: 1px solid rgba(0,0,0,0.08);
+      }
+      #save {
+        padding: 10px 26px; border: none; border-radius: 10px;
+        background: var(--tv-accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+      }
+      #saved { color: #34c759; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; }
+
+      /* Dark mode last so it overrides the base rules above. */
+      @media (prefers-color-scheme: dark) {
+        body { background: #000; color: #f5f5f7; }
+        .head h1 { color: #f5f5f7; }
+        .card { background: #1c1c1e; }
+        .row + .row, .col + .col, .col + .row, .row + .col, .confirm-panel { border-top-color: #38383a; }
+        .label { color: #f5f5f7; }
+        .hint, .group-header { color: #98989e; }
+        input[type="text"], input[type="password"], select { background: #2c2c2e; color: #f5f5f7; border-color: #48484a; }
+        .slider { background: #39393d; }
+        .btn-quiet { background: #2c2c2e; color: #f5f5f7; }
+        .phrase { background: rgba(120,120,128,0.28); }
+        .save-bar { background: rgba(0,0,0,0.7); border-top-color: rgba(255,255,255,0.1); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <img src="icons/icon-128.png" alt="" />
+      <div>
+        <h1>TUNNELVISION</h1>
+        <p>YouTube focus settings</p>
+      </div>
+    </div>
+
+    <div class="group-header">Related videos</div>
+    <div class="card">
+      <div class="col">
+        <div class="label">Matching method</div>
+        <div class="hint">How the sidebar decides what's "related".</div>
+        <select id="relatedMode">
+          <option value="local">Keyword overlap — local, free, private</option>
+          <option value="ollama">Local LLM (Ollama) — semantic ranking, private, free</option>
+        </select>
+        <div class="hint" id="modeHint" style="margin-top:8px;"></div>
+      </div>
+      <div class="col" id="localCard">
+        <div class="label">Strictness — minimum shared keywords</div>
+        <div class="hint">Higher = stricter (fewer, more tightly related videos shown).</div>
+        <div class="range-row">
+          <input type="range" id="minSharedKeywords" min="1" max="5" step="1" />
+          <span class="val" id="minSharedVal">1</span>
+        </div>
+      </div>
+      <div class="row">
+        <div><div class="label">Always keep same-channel videos</div></div>
+        <label class="switch"><input type="checkbox" id="keepSameChannel" /><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div><div class="label">Show match badge on kept videos</div></div>
+        <label class="switch"><input type="checkbox" id="showBadges" /><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="group-header">Semantic matching</div>
+    <div class="card">
+      <div class="col" id="ollamaCard">
+        <div class="label">Ollama (local LLM)</div>
+        <div class="hint">Runs entirely on your machine. Install Ollama, then run <span class="phrase">ollama pull nomic-embed-text</span>. Nothing leaves your computer.</div>
+        <input type="text" id="ollamaEndpoint" placeholder="http://localhost:11434" autocomplete="off" style="margin-bottom:8px;" />
+        <input type="text" id="ollamaModel" placeholder="nomic-embed-text" autocomplete="off" style="margin-bottom:10px;" />
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button type="button" id="testOllama" class="btn btn-quiet">Test connection</button>
+          <span id="ollamaTestResult" class="hint" style="margin:0;"></span>
+        </div>
+      </div>
+      <div class="col" id="thresholdCard">
+        <div class="label">Similarity threshold</div>
+        <div class="hint">Videos scoring below this similarity are hidden; kept videos show their match %.</div>
+        <div class="range-row">
+          <input type="range" id="aiThreshold" min="0.4" max="0.95" step="0.01" />
+          <span class="val" id="aiThresholdVal">0.75</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-header">Shorts</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="label">Redirect Shorts to normal player</div>
+          <div class="hint">Opening a /shorts/ link plays it as a regular video instead.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="redirectShorts" /><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="group-header">Turn shields off completely</div>
+    <div class="card" id="dangerCard">
+      <!-- rows rendered by options.js -->
+    </div>
+    <p class="hint" style="margin: 8px 6px 0;">
+      Shields are meant to stay on. A pause always comes back automatically — a full disable never does, so it takes a deliberate confirmation. Re-enabling is instant.
+    </p>
+
+    <div class="save-bar">
+      <button id="save">Save</button>
+      <span id="saved">Saved</span>
+    </div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

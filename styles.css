@@ -1,0 +1,135 @@
+/* Hidden sidebar recommendations (related-videos feature). */
+.tv-hidden-related {
+  display: none !important;
+}
+
+/* Hidden Shorts (shelves, cards, nav entries). */
+.tv-hidden-shorts {
+  display: none !important;
+}
+
+/* Match badge on kept related videos. */
+.tv-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 20;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 600;
+  font-family: -apple-system, "SF Pro Text", "Roboto", Arial, sans-serif;
+  color: #fff;
+  background: rgba(10, 132, 255, 0.92);
+  pointer-events: none;
+  letter-spacing: 0.2px;
+}
+
+/* ---------- Hide homepage recommendation feed ---------- */
+html.tv-hide-homefeed ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+html.tv-hide-homefeed ytd-browse[page-subtype="home"] #chips-wrapper,
+html.tv-hide-homefeed ytd-browse[page-subtype="home"] #contents.ytd-rich-grid-renderer {
+  display: none !important;
+}
+
+/* ---------- Watch Later block injected into the watch sidebar ---------- */
+#tv-wl-block {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--yt-spec-10-percent-layer, rgba(128, 128, 128, 0.2));
+  border-radius: 12px;
+  font-family: "Roboto", -apple-system, Arial, sans-serif;
+}
+#tv-wl-block .tv-wl-header {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #0f0f0f;
+}
+#tv-wl-block .tv-wl-header::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0a84ff;
+}
+#tv-wl-block .tv-wl-card {
+  display: flex;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+  padding: 6px 0;
+}
+#tv-wl-block .tv-wl-card:hover .tv-wl-title {
+  color: #0a84ff;
+}
+#tv-wl-block .tv-wl-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.15);
+}
+#tv-wl-block .tv-wl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#tv-wl-block .tv-wl-len {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+#tv-wl-block .tv-wl-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+#tv-wl-block .tv-wl-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #0f0f0f;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#tv-wl-block .tv-wl-channel {
+  font-size: 12px;
+  margin-top: 3px;
+  color: #606060;
+}
+
+/* Dark theme: YouTube sets the `dark` attribute on <html>. */
+html[dark] #tv-wl-block .tv-wl-header,
+html[dark] #tv-wl-block .tv-wl-title {
+  color: #f1f1f1;
+}
+html[dark] #tv-wl-block .tv-wl-channel {
+  color: #aaaaaa;
+}
+
+/* ---------- Watch Later on top / hide Home ---------- */
+
+/* Hide the "Home" entry in both the full guide and the collapsed mini guide.
+ * The Home link's href is exactly "/". */
+html.tv-hide-home ytd-guide-entry-renderer:has(a#endpoint[href="/"]),
+html.tv-hide-home ytd-mini-guide-entry-renderer:has(a[href="/"]) {
+  display: none !important;
+}

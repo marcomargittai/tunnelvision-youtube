@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TUNNELVISION</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="tv-header">
+      <img class="tv-logo" src="icons/icon-128.png" alt="TUNNELVISION" />
+      <div class="tv-titles">
+        <h1>TUNNELVISION</h1>
+        <p>YouTube focus</p>
+      </div>
+    </header>
+
+    <section class="tv-group">
+      <div class="tv-group-header">Shields</div>
+      <ul class="tv-list" id="featureList">
+        <li class="tv-row" data-feature="related">
+          <div class="tv-row-main">
+            <span class="tv-row-title">Related videos only</span>
+            <span class="tv-row-sub">Sidebar stays on topic</span>
+          </div>
+          <div class="tv-row-control"></div>
+        </li>
+        <li class="tv-row" data-feature="shorts">
+          <div class="tv-row-main">
+            <span class="tv-row-title">Remove Shorts</span>
+            <span class="tv-row-sub">No Shorts anywhere</span>
+          </div>
+          <div class="tv-row-control"></div>
+        </li>
+        <li class="tv-row" data-feature="home">
+          <div class="tv-row-main">
+            <span class="tv-row-title">Hide home feed</span>
+            <span class="tv-row-sub">Removes the homepage recommendation wall</span>
+          </div>
+          <div class="tv-row-control"></div>
+        </li>
+      </ul>
+      <div class="tv-pause">
+        <span class="tv-pause-label">Pause length</span>
+        <div class="tv-segment" id="durationSegment" role="tablist">
+          <button data-min="5" class="active">5m</button>
+          <button data-min="15">15m</button>
+          <button data-min="30">30m</button>
+        </div>
+      </div>
+      <p class="tv-footnote">Pausing is temporary — shields come back on automatically. Press and hold to confirm.</p>
+    </section>
+
+    <section class="tv-group">
+      <div class="tv-group-header">General</div>
+      <ul class="tv-list">
+        <li class="tv-row">
+          <div class="tv-row-main">
+            <span class="tv-row-title">Watch Later on top</span>
+            <span class="tv-row-sub">Pin Watch Later, hide Home in the sidebar</span>
+          </div>
+          <label class="tv-switch">
+            <input type="checkbox" id="watchLaterOnTop" />
+            <span class="tv-slider"></span>
+          </label>
+        </li>
+        <li class="tv-row">
+          <div class="tv-row-main">
+            <span class="tv-row-title">Watch Later in sidebar</span>
+            <span class="tv-row-sub">Show a few Watch Later videos next to what you watch</span>
+          </div>
+          <label class="tv-switch">
+            <input type="checkbox" id="watchLaterInSidebar" />
+            <span class="tv-slider"></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <button class="tv-settings-link" id="openOptions">Advanced settings</button>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
