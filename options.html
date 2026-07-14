@@ -94,6 +94,18 @@
         font-size: 13px; background: rgba(120,120,128,0.16); padding: 3px 7px;
         border-radius: 6px; user-select: all;
       }
+
+      /* Setup guide */
+      .setup-box { margin-top: 10px; padding: 13px; border: 1px solid #d1d1d6; border-radius: 11px; }
+      .setup-box + .setup-box { margin-top: 10px; }
+      .setup-box .label { font-size: 14px; }
+      .setup-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 11px; }
+      a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+      .setup-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; }
+      .setup-steps li { margin-bottom: 8px; }
+      .setup-steps a { color: var(--tv-accent); }
+      .cmd-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+      .cmd-row code { flex: 1; }
       .confirm-panel .confirm-row { display: flex; gap: 8px; margin-top: 8px; }
       .confirm-panel .confirm-row input { flex: 1; }
 
@@ -173,6 +185,35 @@
         <div style="display:flex; align-items:center; gap:10px;">
           <button type="button" id="testOllama" class="btn btn-quiet">Test connection</button>
           <span id="ollamaTestResult" class="hint" style="margin:0;"></span>
+        </div>
+      </div>
+      <div class="col" id="ollamaSetupCard">
+        <div class="label">First-time setup</div>
+        <div class="hint">This mode needs a tiny free model running locally. Pick whichever is easier:</div>
+
+        <div class="setup-box">
+          <div class="label">Easiest — let your AI set it up</div>
+          <div class="hint" style="margin-top:3px;">Copy the prompt, paste it into Cursor, Claude, or ChatGPT, and it'll install everything and walk you through any snags.</div>
+          <div class="setup-actions">
+            <button type="button" id="copyAiPrompt" class="btn btn-accent">Copy setup prompt</button>
+            <a class="btn btn-quiet" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a>
+            <a class="btn btn-quiet" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a>
+            <span id="copyAiResult" class="hint" style="margin:0;"></span>
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <div class="label">Or do it yourself — 2 steps</div>
+          <ol class="setup-steps">
+            <li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> and open the app.</li>
+            <li>Run this once in a terminal (downloads ~275&nbsp;MB):
+              <div class="cmd-row">
+                <code class="phrase" id="pullCmd">ollama pull nomic-embed-text</code>
+                <button type="button" id="copyPull" class="btn btn-quiet">Copy</button>
+              </div>
+            </li>
+          </ol>
+          <div class="hint" style="margin-top:8px;">Then press <strong>Test connection</strong> above — you should see “Connected”.</div>
         </div>
       </div>
       <div class="col" id="thresholdCard">

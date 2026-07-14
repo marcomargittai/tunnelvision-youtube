@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "TUNNELVISION - Youtube",
-  "version": "0.2.0",
-  "description": "Stay on topic on YouTube. Filters the sidebar to related videos, removes Shorts and the home feed. Disabling is temporary and intentionally hard.",
+  "name": "TunnelVision — Focus for YouTube",
+  "short_name": "TunnelVision",
+  "version": "1.0.0",
+  "description": "Filter YouTube's sidebar to related videos, hide Shorts and the home feed. A focus shield that's hard to switch off.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.youtube.com/*",

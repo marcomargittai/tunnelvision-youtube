@@ -1,5 +1,13 @@
-/* Hidden sidebar recommendations (related-videos feature). */
-.tv-hidden-related {
+/* Related-videos feature: reveal-based gating.
+   While the shield is active on a watch page, <html> gets `tv-related-active`,
+   which hides EVERY sidebar recommendation. Items are revealed one-by-one with
+   `tv-rel-show` only after they're confirmed related, so the unfiltered feed is
+   never shown — not even for a frame. */
+html.tv-related-active #secondary ytd-compact-video-renderer:not(.tv-rel-show),
+html.tv-related-active #secondary ytd-compact-radio-renderer:not(.tv-rel-show),
+html.tv-related-active #secondary ytd-compact-playlist-renderer:not(.tv-rel-show),
+html.tv-related-active #secondary yt-lockup-view-model:not(.tv-rel-show),
+html.tv-related-active #secondary ytd-reel-shelf-renderer:not(.tv-rel-show) {
   display: none !important;
 }
 

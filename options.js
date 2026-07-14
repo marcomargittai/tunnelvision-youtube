@@ -4,7 +4,6 @@ const DEFAULTS = {
   keepSameChannel: true,
   showBadges: true,
   aiThreshold: 0.75,
-  apiKey: "",
   ollamaEndpoint: "http://localhost:11434",
   ollamaModel: "nomic-embed-text",
   redirectShorts: true,
@@ -34,6 +33,7 @@ const els = {
   redirectShorts: document.getElementById("redirectShorts"),
   localCard: document.getElementById("localCard"),
   ollamaCard: document.getElementById("ollamaCard"),
+  ollamaSetupCard: document.getElementById("ollamaSetupCard"),
   thresholdCard: document.getElementById("thresholdCard"),
   dangerCard: document.getElementById("dangerCard"),
   saved: document.getElementById("saved"),
@@ -48,10 +48,43 @@ function reflectMode() {
   const mode = els.relatedMode.value;
   const embed = mode === "ollama";
   els.localCard.style.display = mode === "local" ? "" : "none";
-  els.ollamaCard.style.display = mode === "ollama" ? "" : "none";
+  els.ollamaCard.style.display = embed ? "" : "none";
+  els.ollamaSetupCard.style.display = embed ? "" : "none";
   els.thresholdCard.style.display = embed ? "" : "none";
   els.modeHint.textContent = MODE_HINTS[mode] || "";
 }
+
+// A ready-to-paste prompt: works whether pasted into an agent that can run
+// commands (Cursor) or a chat assistant that just gives instructions.
+const AI_SETUP_PROMPT = `I'm setting up a Chrome extension called "TunnelVision for YouTube" that ranks video recommendations using a local AI model. It needs Ollama running on my computer with the "nomic-embed-text" embedding model. Please set this up for me.
+
+What needs to be true when you're done:
+1. Ollama is installed (download: https://ollama.com/download).
+2. The Ollama server is running and reachable at http://localhost:11434.
+3. The embedding model is pulled by running: ollama pull nomic-embed-text
+4. This test returns a JSON array of numbers (an embedding):
+   curl http://localhost:11434/api/embed -d '{"model":"nomic-embed-text","input":"hello"}'
+
+If you can run terminal commands on my machine, please just do all of the above for me, detect my operating system, and tell me when it's finished. If you can't run commands, give me the exact copy-paste commands for my OS (ask me if you're unsure whether I'm on macOS, Windows, or Linux) and help me troubleshoot any errors. Keep it as simple as possible.`;
+
+async function copyText(text, resultEl, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    resultEl.style.color = "var(--tv-green)";
+    resultEl.textContent = okMsg;
+  } catch (e) {
+    resultEl.style.color = "var(--tv-red)";
+    resultEl.textContent = "Copy failed — select the text manually.";
+  }
+  setTimeout(() => { resultEl.textContent = ""; }, 4000);
+}
+
+document.getElementById("copyAiPrompt").addEventListener("click", () => {
+  copyText(AI_SETUP_PROMPT, document.getElementById("copyAiResult"), "Copied — paste it into your AI.");
+});
+document.getElementById("copyPull").addEventListener("click", (e) => {
+  copyText("ollama pull nomic-embed-text", document.getElementById("copyAiResult"), "Command copied.");
+});
 
 // ---------- generic settings (Save button) ----------
 async function loadSettings() {

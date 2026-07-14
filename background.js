@@ -1,16 +1,15 @@
 /*
  * Background service worker.
  *
- * Used by the semantic matching modes for the "Related videos only" shield.
- * It turns the current video text + candidate recommendation titles into
- * embeddings, then returns cosine similarities. Two providers:
- *   - openai: OpenAI embeddings API (needs an API key)
- *   - ollama: a local Ollama server (private, free, runs on your machine)
- * Network calls live here so credentials/localhost access stay out of the page.
+ * Powers the semantic "Related videos only" matching mode. It turns the current
+ * video's text + candidate recommendation titles into embeddings using a LOCAL
+ * Ollama server, then returns cosine similarities.
+ *
+ * Everything runs on the user's own machine: the only network call is to the
+ * local Ollama endpoint (default http://localhost:11434). Nothing is ever sent
+ * to TunnelVision or any third-party server. Network access lives here so the
+ * page/content script never needs cross-origin permissions.
  */
-
-const OPENAI_URL = "https://api.openai.com/v1/embeddings";
-const OPENAI_MODEL = "text-embedding-3-small";
 
 function cosine(a, b) {
   let dot = 0;
@@ -24,23 +23,6 @@ function cosine(a, b) {
   }
   if (na === 0 || nb === 0) return 0;
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
-}
-
-async function embedOpenAI(texts, apiKey) {
-  const res = await fetch(OPENAI_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({ model: OPENAI_MODEL, input: texts }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`OpenAI ${res.status}: ${detail.slice(0, 200)}`);
-  }
-  const json = await res.json();
-  return json.data.map((d) => d.embedding);
 }
 
 async function embedOllama(texts, endpoint, model) {
@@ -62,15 +44,9 @@ async function embedOllama(texts, endpoint, model) {
   return json.embeddings;
 }
 
-async function computeSimilarity({ provider, currentText, candidates, apiKey, endpoint, model }) {
+async function computeSimilarity({ currentText, candidates, endpoint, model }) {
   const inputs = [currentText, ...candidates];
-  let embeddings;
-  if (provider === "ollama") {
-    embeddings = await embedOllama(inputs, endpoint, model);
-  } else {
-    if (!apiKey) return { ok: false, error: "No OpenAI API key set" };
-    embeddings = await embedOpenAI(inputs, apiKey);
-  }
+  const embeddings = await embedOllama(inputs, endpoint, model);
   const base = embeddings[0];
   const similarities = {};
   candidates.forEach((text, i) => {
@@ -99,4 +75,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   return false;
+});
+
+// On first install, open the settings page so new users see the (optional)
+// AI-mode setup guide. Keyword mode already works with zero setup.
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") {
+    chrome.runtime.openOptionsPage();
+  }
 });

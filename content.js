@@ -16,12 +16,11 @@
 
 const DEFAULTS = {
   // related-videos tuning
-  relatedMode: "local", // "local" | "openai" | "ollama"
+  relatedMode: "local", // "local" | "ollama"
   minSharedKeywords: 1,
   keepSameChannel: true,
   showBadges: true,
   aiThreshold: 0.75,
-  apiKey: "", // OpenAI
   ollamaEndpoint: "http://localhost:11434",
   ollamaModel: "nomic-embed-text",
   // snooze timestamps (ms epoch). 0 / past = shield active (unless disabled).
@@ -170,11 +169,23 @@ function localIsRelated(topic, info) {
   return { related: shared >= settings.minSharedKeywords || sameChannel, shared, sameChannel };
 }
 
-const REL_HIDDEN = "tv-hidden-related";
+// Reveal-based gating: while the related shield is active on a watch page we add
+// `tv-related-active` to <html>, which hides EVERY sidebar item via CSS. We then
+// add `tv-rel-show` only to items confirmed related, so unfiltered videos are
+// never visible — they just never get revealed.
+const REVEAL = "tv-rel-show";
 const BADGE_CLASS = "tv-badge";
 
-function clearRelatedItem(item) {
-  item.classList.remove(REL_HIDDEN);
+function setRelatedGate(on) {
+  document.documentElement.classList.toggle("tv-related-active", on);
+}
+
+function showItem(item) {
+  item.classList.add(REVEAL);
+}
+
+function hideItem(item) {
+  item.classList.remove(REVEAL);
   const badge = item.querySelector(`.${BADGE_CLASS}`);
   if (badge) badge.remove();
 }
@@ -205,27 +216,37 @@ function addBadge(item, text, score) {
   badge.dataset.bg = bg;
 }
 
+// Remove all reveal marks + badges (items fall back to hidden while the gate is
+// on, or fully visible once the gate is off).
+function clearReveals() {
+  document.querySelectorAll("." + REVEAL).forEach((el) => el.classList.remove(REVEAL));
+  document.querySelectorAll("." + BADGE_CLASS).forEach((b) => b.remove());
+}
+
+// Turn the shield off entirely: show everything normally.
 function clearRelatedAll() {
-  document.querySelectorAll("." + REL_HIDDEN).forEach((el) => clearRelatedItem(el));
+  setRelatedGate(false);
+  clearReveals();
 }
 
 function applyRelatedLocal(topic) {
+  setRelatedGate(true);
   const items = getRecommendationItems();
   let hidden = 0;
   for (const item of items) {
     const info = getItemInfo(item);
-    // No detectable title = can't judge it = treat as noise and hide it.
+    // No detectable title = can't judge it = leave it hidden (noise).
     if (!info.title) {
-      item.classList.add(REL_HIDDEN);
+      hideItem(item);
       hidden++;
       continue;
     }
     const { related, shared, sameChannel } = localIsRelated(topic, info);
     if (related) {
-      clearRelatedItem(item);
+      showItem(item);
       addBadge(item, sameChannel ? "same channel" : `${shared} match${shared === 1 ? "" : "es"}`);
     } else {
-      item.classList.add(REL_HIDDEN);
+      hideItem(item);
       hidden++;
     }
   }
@@ -238,6 +259,7 @@ let aiCurrentKey = "";
 const MAX_AI_CANDIDATES = 40;
 
 async function applyRelatedAI(topic) {
+  setRelatedGate(true);
   const items = getRecommendationItems();
   if (items.length === 0) return { total: 0, hidden: 0 };
   if (aiCurrentKey !== topic.text) {
@@ -258,13 +280,10 @@ async function applyRelatedAI(topic) {
   }
   if (toCompute.length > 0) {
     try {
-      const provider = settings.relatedMode === "ollama" ? "ollama" : "openai";
       const res = await chrome.runtime.sendMessage({
         type: "computeSimilarity",
-        provider,
         currentText: `${topic.title} ${topic.channel}`,
         candidates: toCompute,
-        apiKey: settings.apiKey,
         endpoint: settings.ollamaEndpoint,
         model: settings.ollamaModel,
       });
@@ -279,15 +298,15 @@ async function applyRelatedAI(topic) {
   }
 
   // Score EVERY item. Anything we couldn't score (no title / not yet embedded /
-  // below threshold) is hidden — zero noise leaks through.
+  // below threshold) stays hidden — zero noise is ever revealed.
   let hidden = 0;
   for (const { item, info } of entries) {
     const sim = info.title ? aiSimCache.get(info.title) : undefined;
     if (typeof sim === "number" && sim >= settings.aiThreshold) {
-      clearRelatedItem(item);
+      showItem(item);
       addBadge(item, `${Math.round(sim * 100)}% match`, sim);
     } else {
-      item.classList.add(REL_HIDDEN);
+      hideItem(item);
       hidden++;
     }
   }
@@ -303,12 +322,13 @@ async function runRelated() {
     relatedStats = { total: 0, hidden: 0 };
     return;
   }
+  // Active: hide the whole column up front so the unfiltered feed never flashes,
+  // even while we're still resolving the topic / computing embeddings.
+  setRelatedGate(true);
   const topic = getCurrentVideoTopic();
   if (!topic.ready) return;
-  const usesEmbeddings =
-    settings.relatedMode === "openai" ||
-    settings.relatedMode === "ollama" ||
-    settings.relatedMode === "ai"; // legacy value
+  // Any legacy embedding value ("openai"/"ai") falls back to keyword matching.
+  const usesEmbeddings = settings.relatedMode === "ollama";
   relatedStats = usesEmbeddings ? await applyRelatedAI(topic) : applyRelatedLocal(topic);
 }
 
@@ -631,6 +651,10 @@ function startObserving() {
 window.addEventListener("yt-navigate-finish", () => {
   aiSimCache = new Map();
   aiCurrentKey = "";
+  // Immediately gate the new page (before the throttled run) so the incoming
+  // video's raw recommendations never flash while we re-classify.
+  clearReveals();
+  setRelatedGate(location.pathname.startsWith("/watch") && isActive("related"));
   removeWatchLaterBlock(); // refresh the Watch Later picks for the new video
   scheduleRun(500);
 });
@@ -649,7 +673,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
   }
   if (touched) {
-    clearRelatedAll();
+    // Drop only the reveal marks (not the gate) so items re-hide instantly and
+    // get re-classified — no flash of unfiltered videos while re-running.
+    clearReveals();
     scheduleRun(30);
   }
 });
@@ -673,6 +699,9 @@ async function init() {
   // Optimistically hide the home feed on first paint (default = active) so the
   // recommendation wall doesn't flash before settings load.
   if (location.pathname === "/") document.documentElement.classList.add("tv-hide-homefeed");
+  // Same idea for the watch-page sidebar: gate it closed immediately so the
+  // unfiltered recommendations never render before we've classified them.
+  if (location.pathname.startsWith("/watch")) document.documentElement.classList.add("tv-related-active");
   try {
     settings = { ...DEFAULTS, ...(await chrome.storage.sync.get(DEFAULTS)) };
   } catch (e) {

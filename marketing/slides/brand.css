@@ -1,0 +1,109 @@
+/* ==========================================================================
+   TunnelVision — Chrome Web Store feature visuals
+   Luminous, Apple-clean. Each frame is 1280x800, rendered to PNG at 1:1.
+   Layout: one large premium visual + a short sentence-case headline. No chrome.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/Inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --ink: #1a1a1f;          /* headline */
+  --ink-soft: #74767d;     /* subhead  */
+  --bg-a: #ffffff;
+  --bg-b: #eef2f8;         /* cool wash */
+  --glow: rgba(120, 162, 255, 0.22);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 800px; }
+
+body {
+  font-family: "Inter", -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  width: 1280px;
+  height: 800px;
+  /* Tone matched to the render backdrop so the feathered visual melts in. */
+  background:
+    radial-gradient(120% 110% at 50% 34%, #f6f8fc 0%, #eaeff7 62%, #e3e9f3 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The hero visual — large, floating, softly grounded.
+   multiply blend melts the render's near-white backdrop into the stage so there
+   is no visible image box; the object's own soft shadow is preserved. */
+.visual {
+  width: 520px;
+  height: 520px;
+  object-fit: contain;
+  /* Feather the render's edges so its square backdrop dissolves into the stage. */
+  -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 47%, #000 62%, rgba(0,0,0,0) 100%);
+          mask-image: radial-gradient(ellipse 60% 60% at 50% 47%, #000 62%, rgba(0,0,0,0) 100%);
+  margin-bottom: 8px;
+}
+
+/* Text block */
+.copy { text-align: center; max-width: 900px; padding: 0 40px; }
+
+.headline {
+  font-weight: 640;
+  font-size: 62px;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  color: var(--ink);
+}
+.headline .grey { color: #b7bcc6; }
+
+.subhead {
+  margin-top: 20px;
+  font-weight: 450;
+  font-size: 25px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink-soft);
+}
+
+/* Layout variant: visual and copy side by side (used sparingly). */
+.stage.split { flex-direction: row; gap: 40px; padding: 0 96px; justify-content: center; }
+.stage.split .copy { text-align: left; max-width: 440px; }
+.stage.split .visual { margin-bottom: 0; }
+
+/* ---- "All features" composite: real UI, framed as floating product shots --- */
+.stage.features { justify-content: flex-start; padding: 88px 80px 64px; }
+.features .top { text-align: center; }
+.features .top .headline { font-size: 46px; }
+.features .top .subhead { margin-top: 12px; font-size: 21px; }
+
+.trio {
+  display: flex; gap: 46px; align-items: flex-end; justify-content: center;
+  width: 100%; margin-top: 52px;
+}
+.trio figure { display: flex; flex-direction: column; align-items: center; }
+.trio .shot {
+  border-radius: 20px; background: #0f0f10; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 2px 4px rgba(15,23,42,0.06), 0 26px 60px -20px rgba(30,50,90,0.34);
+}
+.trio .shot img { display: block; height: 356px; width: auto; }
+.trio figcaption {
+  margin-top: 22px; font-size: 18px; font-weight: 560; color: var(--ink);
+  letter-spacing: -0.01em; text-align: center;
+}
+.trio figcaption span {
+  display: block; margin-top: 4px; font-size: 14px; font-weight: 440; color: var(--ink-soft);
+}
