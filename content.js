@@ -131,17 +131,28 @@ function getRecommendationItems() {
 }
 
 function getItemInfo(item) {
+  // Handle both the classic (#video-title) and newer lockup layouts. The
+  // lockup title class has varied (…__title / …-wiz__title), so match by
+  // attribute substring to be resilient.
   const titleEl =
     item.querySelector("#video-title") ||
     item.querySelector("span#video-title") ||
-    item.querySelector(".yt-lockup-metadata-view-model__title") ||
-    item.querySelector("a[aria-label]");
-  const title =
+    item.querySelector("a#video-title-link") ||
+    item.querySelector("[class*='lockup-metadata'][class*='title']") ||
+    item.querySelector("h3 a, h3 span");
+  let title =
     (titleEl &&
-      (titleEl.textContent || titleEl.getAttribute("title") || titleEl.getAttribute("aria-label"))) ||
+      (titleEl.getAttribute("title") || titleEl.textContent || titleEl.getAttribute("aria-label"))) ||
     "";
+  if (!title) {
+    // Fallback: the main watch/shorts link often carries the title.
+    const link = item.querySelector('a[href*="/watch"], a[href^="/shorts/"]');
+    if (link) {
+      title = link.getAttribute("title") || link.getAttribute("aria-label") || link.textContent || "";
+    }
+  }
   const channelEl = item.querySelector(
-    "ytd-channel-name #text, .yt-content-metadata-view-model__metadata-text, #channel-name #text"
+    "ytd-channel-name #text, .yt-content-metadata-view-model__metadata-text, #channel-name #text, .yt-content-metadata-view-model-wiz__metadata-text"
   );
   const channel = (channelEl && channelEl.textContent) || "";
   return { title: title.trim(), channel: channel.trim() };
@@ -203,7 +214,12 @@ function applyRelatedLocal(topic) {
   let hidden = 0;
   for (const item of items) {
     const info = getItemInfo(item);
-    if (!info.title) continue;
+    // No detectable title = can't judge it = treat as noise and hide it.
+    if (!info.title) {
+      item.classList.add(REL_HIDDEN);
+      hidden++;
+      continue;
+    }
     const { related, shared, sameChannel } = localIsRelated(topic, info);
     if (related) {
       clearRelatedItem(item);
@@ -218,21 +234,28 @@ function applyRelatedLocal(topic) {
 
 let aiSimCache = new Map();
 let aiCurrentKey = "";
-// Cap how many sidebar items we embed per video to keep local-LLM work light.
-const MAX_AI_CANDIDATES = 14;
+// Safety cap on how many *new* titles we embed in a single request.
+const MAX_AI_CANDIDATES = 40;
 
 async function applyRelatedAI(topic) {
   const items = getRecommendationItems();
-  const all = items.map((item) => ({ item, info: getItemInfo(item) })).filter((x) => x.info.title);
-  if (all.length === 0) return { total: 0, hidden: 0 };
+  if (items.length === 0) return { total: 0, hidden: 0 };
   if (aiCurrentKey !== topic.text) {
     aiSimCache = new Map();
     aiCurrentKey = topic.text;
   }
-  // Only score the top N; leave any extras visible rather than embedding them.
-  const infos = all.slice(0, MAX_AI_CANDIDATES);
-  all.slice(MAX_AI_CANDIDATES).forEach(({ item }) => clearRelatedItem(item));
-  const toCompute = infos.filter((x) => !aiSimCache.has(x.info.title)).map((x) => x.info.title);
+  const entries = items.map((item) => ({ item, info: getItemInfo(item) }));
+
+  // Embed every not-yet-cached title (bounded by the safety cap).
+  const toCompute = [];
+  const seen = new Set();
+  for (const { info } of entries) {
+    if (info.title && !aiSimCache.has(info.title) && !seen.has(info.title)) {
+      seen.add(info.title);
+      toCompute.push(info.title);
+      if (toCompute.length >= MAX_AI_CANDIDATES) break;
+    }
+  }
   if (toCompute.length > 0) {
     try {
       const provider = settings.relatedMode === "ollama" ? "ollama" : "openai";
@@ -254,10 +277,13 @@ async function applyRelatedAI(topic) {
       return applyRelatedLocal(topic);
     }
   }
+
+  // Score EVERY item. Anything we couldn't score (no title / not yet embedded /
+  // below threshold) is hidden — zero noise leaks through.
   let hidden = 0;
-  for (const { item, info } of infos) {
-    const sim = aiSimCache.get(info.title) ?? 0;
-    if (sim >= settings.aiThreshold) {
+  for (const { item, info } of entries) {
+    const sim = info.title ? aiSimCache.get(info.title) : undefined;
+    if (typeof sim === "number" && sim >= settings.aiThreshold) {
       clearRelatedItem(item);
       addBadge(item, `${Math.round(sim * 100)}% match`, sim);
     } else {
@@ -265,7 +291,7 @@ async function applyRelatedAI(topic) {
       hidden++;
     }
   }
-  return { total: infos.length, hidden };
+  return { total: items.length, hidden };
 }
 
 let relatedStats = { total: 0, hidden: 0 };
